@@ -8,9 +8,6 @@ Export requires no server, account or extra Python packages.
 The plugin uses the QGIS interface language. Its interface is available in
 Ukrainian and English; other QGIS languages use the English fallback.
 
-If you installed version 0.1.4 or earlier, uninstall that version in the QGIS
-Plugin Manager first. The new plugin has a different internal identifier.
-
 1. In QGIS open **Plugins → Manage and Install Plugins → Install from ZIP**.
 2. Select the plugin ZIP. Then use **Plugins → MyGeoExport → Export layers…**.
 3. Tick layers in the **Export** column or click **Select all** to include points, lines
