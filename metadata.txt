@@ -1,0 +1,51 @@
+[general]
+name=MyGeoExport
+description=Export styled QGIS vector layers to MS and KMZ.
+about=Overview
+    MyGeoExport exports QGIS point, line, and polygon layers with attributes and supported styles to self-contained MS or KMZ files.
+    
+    Features
+    Select multiple layers, use the layer context menu, or export only the selected features.
+    Adjust transparency, symbol size, and label size per layer. Label and description expressions are optional.
+    Preserve supported fills, outlines, dash patterns, and point symbols in MS, with a detailed export log.
+    
+    Requirements
+    QGIS 3.40 or later in the supported 3.x or 4.x series. No additional Python packages, account, or network access are required for export.
+    
+    Limits
+    Some advanced QGIS styles and label placements are simplified. KMZ uses solid strokes in place of dashed strokes and flat fills in place of patterns. Display also depends on the importing application.
+    
+    Development and licensing
+    Developed with the assistance of AI tools. Plugin code: GPL-3.0-or-later (LICENSE). The icon lettering is based on The Nautigal Bold; see THIRD_PARTY_NOTICES.md.
+version=0.1.28
+qgisMinimumVersion=3.40
+qgisMaximumVersion=4.99
+author=Oleksandr Babelnyk
+email=o.babelnyk@ukr.net
+category=Vector
+tags=MS,KMZ,GeoJSON,MapCSS,vector,export
+icon=icon.svg
+experimental=True
+hasProcessingProvider=False
+repository=https://github.com/AlecBabel/MyGeoExport
+homepage=https://github.com/AlecBabel/MyGeoExport#readme
+tracker=https://github.com/AlecBabel/MyGeoExport/issues
+changelog=0.1.28: Update plugin metadata and document the code and third-party asset licenses.
+    0.1.27: Write MS MapCSS lengths with attached units for reader compatibility.
+    0.1.26: Export outlines of unfilled polygons as visible line geometry in MS.
+    0.1.25: Preserve generated point positions for labels and ignore absent optional auxiliary label fields.
+    0.1.24: Group the MS and KMZ choices into a single segmented switch.
+    0.1.23: Restore KMZ export and add an MS/KMZ format switch above the layer table.
+    0.1.22: Show the existing export transparency preset as zero in the layer table.
+    0.1.21: Write dashed borders on polygon styles and export line endpoint markers.
+    0.1.20: Center the map label checkbox and text together in the footer control.
+    0.1.19: Export HTML-formatted map labels as readable text with line breaks.
+    0.1.18: Default export transparency adjustment to -20% per layer while keeping the control editable.
+    0.1.17: Retain features styled by scale-dependent rules when exported outside their scale range.
+    0.1.16: Make the map-label switch prominent in the expression editor.
+    0.1.15: Export QGIS line and point pattern fills without replacing unsupported fills with flat colours.
+    0.1.14: Export solid polygon outlines as native area borders and preserve decorative strokes as open paths.
+    0.1.13: Simplified export table with centered checkboxes and aligned percent fields. Map label visibility moved to the label editor. Styled the native expression dialog.
+    0.1.12: Thicker E on the plugin icon and proportional export-table columns. Follow the QGIS interface language.
+    0.1.11: Separate label and description columns with QGIS expression buttons and suggested defaults. Dedicated export activation column and signed scaling and transparency controls.
+    0.1.10: Set symbol size, text size and signed transparency per layer; preserve basic stacked strokes and multiple line-label anchors. Choose per-layer label and description expressions. Map labels are off by default.
