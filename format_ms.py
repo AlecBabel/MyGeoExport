@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Self-contained .ms overlay, independent of QGIS."""
+from html import escape
 import json
 import os
 from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile
-from xml.sax.saxutils import escape
 
 
 class NoDrawableFeatures(ValueError):
@@ -76,7 +76,7 @@ def write_ms(path, name, feature_stream, styles):
                                 dir=path.parent, prefix=".guru-export-", delete=False) as f:
             temp_path = Path(f.name)
             f.write('<?xml version="1.0" encoding="UTF-8"?>\n<customMapSource overlay="true">\n')
-            f.write("  <name>" + escape(xml_text(name)) + "</name>\n")
+            f.write("  <name>" + escape(xml_text(name), quote=False) + "</name>\n")
             f.write('  <geojson><![CDATA[{"type":"FeatureCollection","features":[\n')
             count = 0
             for feature in feature_stream:

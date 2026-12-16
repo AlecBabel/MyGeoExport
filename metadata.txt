@@ -17,7 +17,7 @@ about=Overview
     
     Development and licensing
     Developed with the assistance of AI tools. Plugin code: GPL-3.0-or-later (LICENSE). The icon lettering is based on The Nautigal Bold; see THIRD_PARTY_NOTICES.md.
-version=0.1.28
+version=0.1.29
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 author=Oleksandr Babelnyk
@@ -30,4 +30,4 @@ hasProcessingProvider=False
 repository=https://github.com/AlecBabel/MyGeoExport
 homepage=https://github.com/AlecBabel/MyGeoExport#readme
 tracker=https://github.com/AlecBabel/MyGeoExport/issues
-changelog=0.1.28: Update plugin metadata and document the code and third-party asset licenses.
+changelog=0.1.29: Use write-only XML serialization for KMZ and text escaping for MS without extra dependencies.

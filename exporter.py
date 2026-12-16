@@ -960,7 +960,10 @@ def export_layers(path, name, layers, map_settings, selected_only=False, progres
     styles = Styles(prefix)
     warnings = set()
     skipped = {"no_geometry": 0, "filtered": 0, "invalid": 0}
-    total = sum(max(0, l.selectedFeatureCount() if selected_only else l.featureCount()) for l in layers)
+    total = sum(
+        max(0, layer.selectedFeatureCount() if selected_only else layer.featureCount())
+        for layer in layers
+    )
     processed = exported = 0
     mark_count = endpoint_count = border_count = anchor_count = 0
 
