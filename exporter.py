@@ -9,7 +9,7 @@ import re
 from html.parser import HTMLParser
 
 from qgis.PyQt.QtCore import QByteArray, QDate, QDateTime, QSize, QTime, Qt
-from qgis.PyQt.QtGui import QBrush, QColor, QImage, QPainter
+from qgis.PyQt.QtGui import QBrush, QColor, QFont, QFontMetricsF, QImage, QPainter
 from qgis.core import (
     Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsExpression,
     QgsExpressionContext, QgsExpressionContextScope, QgsExpressionContextUtils, QgsFeatureRequest, QgsGeometry,
@@ -600,8 +600,12 @@ def label_settings(settings, context, opacity, note, is_line=False):
                 note("The label position expression did not return one valid point; default placement was used.")
         if anchor is not None and dynamic:
             used.update(int(getattr(keys[k], "value", keys[k])) for k in anchor_keys)
-        elif visible and is_line and dynamic and any(props.isActive(int(getattr(keys[k], "value", keys[k])))
-                                                   for k in anchor_keys):
+        elif visible and is_line and (
+            line_settings.lineAnchorPercent() != 0.5
+            or line_settings.anchorType() == QgsLabelLineSettings.AnchorType.Strict
+            or line_settings.anchorTextPoint().name != "FollowPlacement"
+            or (dynamic and any(props.isActive(int(getattr(keys[k], "value", keys[k]))) for k in anchor_keys))
+        ):
             default_clipping = ("entire" if line_settings.anchorClipping() == QgsLabelLineSettings.AnchorClipping.UseEntireLine
                                 else "visible")
             default_type = ("strict" if line_settings.anchorType() == QgsLabelLineSettings.AnchorType.Strict else "hint")
@@ -612,10 +616,9 @@ def label_settings(settings, context, opacity, note, is_line=False):
             clipping = get("LineAnchorClipping", default_clipping, "String").strip().casefold()
             kind = get("LineAnchorType", default_type, "String").strip().casefold()
             text_point = get("LineAnchorTextPoint", default_text_point, "String").strip().casefold()
-            if anchor is None:
-                anchor = ("line", fraction, clipping != "entire")
-                if kind != "strict" or text_point != "center":
-                    note("Line labels use fixed centred anchors; text alignment and automatic shifts may differ.")
+            if text_point == "follow":
+                text_point = "start" if fraction < .25 else "end" if fraction > .75 else "center"
+            anchor = ("line", fraction, clipping != "entire", text_point, kind)
         # The export intentionally gives every visible label a thin white
         # outline instead of inheriting the varied QGIS halo styles.
         if dynamic:
@@ -719,13 +722,15 @@ def label_anchor(coords, transform, note):
         return None
 
 
-def line_label_anchor(geom, fraction, clip, to_map, map_to_wgs, map_extent, note):
+def line_label_anchor(geom, fraction, clip, text_point, anchor_type, title, style,
+                      to_map, map_to_wgs, map_settings, note):
     """Freeze a QGIS line-anchor fraction at export time."""
     try:
         line = QgsGeometry(geom)
         line.convertToStraightSegment()
         if line.transform(to_map) != 0:
             raise ValueError("Line label transformation failed.")
+        map_extent = map_settings.visibleExtent()
         if clip and not map_extent.isEmpty():
             clipped = line.intersection(QgsGeometry.fromRect(map_extent))
             if not clipped.isEmpty() and clipped.type() == Qgis.GeometryType.Line and clipped.length() > 0:
@@ -737,8 +742,30 @@ def line_label_anchor(geom, fraction, clip, to_map, map_to_wgs, map_extent, note
         remaining = sum(length for _, length in parts) * fraction
         for i, (part, length) in enumerate(parts):
             if remaining <= length or i == len(parts) - 1:
-                point = part.interpolate(max(0., min(length, remaining)))
+                distance = max(0., min(length, remaining))
+                if text_point in {"start", "end"} and map_settings.mapUnitsPerPixel() > 0:
+                    font = QFont()
+                    font.setPixelSize(int(style["font-size"]))
+                    font.setBold(style.get("font-weight") == "bold")
+                    font.setItalic(style.get("font-style") == "italic")
+                    metrics = QFontMetricsF(font)
+                    width = max((metrics.horizontalAdvance(row) for row in title.splitlines()), default=0)
+                    half_width = .5 * width * map_settings.mapUnitsPerPixel()
+                    step = min(length * .01, map_settings.mapUnitsPerPixel())
+                    before = part.interpolate(max(0., distance - step))
+                    after = part.interpolate(min(length, distance + step))
+                    if not before.isEmpty() and not after.isEmpty():
+                        to_pixel = map_settings.mapToPixel()
+                        a = to_pixel.transform(QgsPointXY(before.asPoint()))
+                        b = to_pixel.transform(QgsPointXY(after.asPoint()))
+                        # Keep the text upright even if the line was digitized right to left.
+                        forward = b.x() > a.x() or (b.x() == a.x() and b.y() < a.y())
+                        sign = 1 if (text_point == "start") == forward else -1
+                        distance = max(0., min(length, distance + sign * half_width))
+                point = part.interpolate(distance)
                 if not point.isEmpty():
+                    if anchor_type != "strict":
+                        note("Suggested line label anchors are fixed at export; automatic repositioning may differ.")
                     return label_anchor((point.asPoint().x(), point.asPoint().y()), map_to_wgs, note)
                 break
             remaining -= length
@@ -1101,8 +1128,8 @@ def export_layers(path, name, layers, map_settings, selected_only=False, progres
                             if anchor_settings[0] == "pin":
                                 anchor = label_anchor(anchor_settings[1:], transform, note)
                             elif kind == "line":
-                                anchor = line_label_anchor(geometry, anchor_settings[1], anchor_settings[2],
-                                                           to_map, map_to_wgs, map_settings.visibleExtent(), note)
+                                anchor = line_label_anchor(geometry, *anchor_settings[1:], title, label_style,
+                                                           to_map, map_to_wgs, map_settings, note)
                         key_coords = tuple(anchor) if anchor is not None else None
                         titles, chosen_style = groups.setdefault(key_coords, ([], label_style))
                         if title not in titles:

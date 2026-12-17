@@ -59,18 +59,18 @@ def style_window(window):
         QPushButton:hover {{ background: {hover}; }}
         QPushButton:pressed, QPushButton:checked {{ background: {pressed}; }}
         QFrame#myGeoExportFormatSwitch {{
-            background: {field}; border: 2px solid {edge}; border-radius: 6px;
+            background: {field}; border: 1px solid {edge}; border-radius: 4px;
         }}
         QFrame#myGeoExportFormatSwitch QPushButton[geoRole="formatChoice"] {{
-            background: {field}; border: 0; border-bottom: 2px solid transparent;
-            border-radius: 0; min-width: 38px; min-height: 22px; padding: 4px 10px;
+            background: {field}; border: 0; border-bottom: 1px solid transparent;
+            border-radius: 0; min-width: 26px; min-height: 14px; padding: 1px 2px; font-size: 12px;
         }}
         QFrame#myGeoExportFormatSwitch QPushButton#myGeoExportFormatMS {{
             border-right: 1px solid {edge};
-            border-top-left-radius: 4px; border-bottom-left-radius: 4px;
+            border-top-left-radius: 3px; border-bottom-left-radius: 3px;
         }}
         QFrame#myGeoExportFormatSwitch QPushButton#myGeoExportFormatKMZ {{
-            border-top-right-radius: 4px; border-bottom-right-radius: 4px;
+            border-top-right-radius: 3px; border-bottom-right-radius: 3px;
         }}
         QFrame#myGeoExportFormatSwitch QPushButton[geoRole="formatChoice"]:hover {{
             background: {hover};
@@ -79,7 +79,7 @@ def style_window(window):
             background: {primary}; color: white;
         }}
         QFrame#myGeoExportFormatSwitch QPushButton[geoRole="formatChoice"]:focus {{
-            border-bottom: 2px solid {ring};
+            border-bottom: 1px solid {ring};
         }}
         QPushButton[geoRole="primary"] {{ background: {primary}; color: white; border-color: {primary}; }}
         QPushButton[geoRole="primary"]:hover {{ background: {primary_hover}; }}
@@ -251,7 +251,7 @@ STYLE_WARNINGS_UK = {
     "Some data-defined symbol settings could not be transferred.": "Деякі параметри символу, задані атрибутами, не перенесено.",
     "Some data-defined label settings could not be transferred.": "Деякі параметри підписів, задані атрибутами, не перенесено.",
     "Advanced layers of the line symbol could not be transferred.": "Деякі складні складові символу лінії не перенесено.",
-    "Line labels use fixed centred anchors; text alignment and automatic shifts may differ.": "Підписи ліній закріплено по центру заданої точки. Вирівнювання й автоматичне зміщення можуть відрізнятися.",
+    "Suggested line label anchors are fixed at export; automatic repositioning may differ.": "Рекомендовані точки прив’язки підписів фіксуються під час експорту. Автоматичне зміщення може відрізнятися.",
     "A line label anchor could not be exported; automatic placement was used.": "Не вдалося перенести точку прив’язки підпису вздовж лінії. Використано автоматичне розміщення.",
     "Labels at the same position were combined using the first label style.": "Підписи в одній точці об’єднано зі стилем першого підпису.",
     "A pinned label could not be positioned; automatic placement was used.": "Не вдалося перенести позицію підпису. Використано автоматичне розміщення.",
@@ -1042,7 +1042,7 @@ class MyGeoExport:
         formats.setObjectName("myGeoExportFormatSwitch")
         formats.setAccessibleName(tx("Export format", "Формат експорту"))
         format_row = QHBoxLayout(formats)
-        format_row.setContentsMargins(2, 2, 2, 2)
+        format_row.setContentsMargins(1, 1, 1, 1)
         format_row.setSpacing(0)
         format_group = QButtonGroup(formats)
         format_group.setExclusive(True)
@@ -1053,10 +1053,13 @@ class MyGeoExport:
             option.setAccessibleName(tx(f"Export format: {suffix}", f"Формат експорту: {suffix}"))
             option.setCheckable(True)
             option.setAutoDefault(False)
+            policy = option.sizePolicy()
+            policy.setVerticalPolicy(policy.Policy.Expanding)
+            option.setSizePolicy(policy)
             format_group.addButton(option, idx)
             option.setChecked(idx == 0)
             format_row.addWidget(option, 1)
-        header.addWidget(formats)
+        header.addWidget(formats, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         layout.addLayout(header)
         toolbar = QHBoxLayout()
         choose_all = QPushButton(tx("Select all", "Вибрати всі"), dialog)
@@ -1099,6 +1102,9 @@ class MyGeoExport:
         listing.activationChanged.connect(update_buttons)
         update_buttons()
         style_window(dialog)
+        clear_all.ensurePolished()
+        clear_size = clear_all.sizeHint()
+        formats.setFixedSize(clear_size.width() + 12, clear_size.height() + 4)
         if not dialog.exec():
             return
         suffix = ".kmz" if format_group.checkedId() == 1 else ".ms"
